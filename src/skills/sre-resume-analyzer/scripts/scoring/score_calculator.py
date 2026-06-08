@@ -115,31 +115,49 @@ class ScoreCalculator:
             info = extracted_data["basic_info"]
             text_parts.extend([
                 info.get("name", ""),
-                info.get("email", ""),
+                info.get("email", info.get("contact", {}).get("email", "")),
+                info.get("school", ""),
+                info.get("major", ""),
                 info.get("education", "")
             ])
 
         # 实习经历
         if "internships" in extracted_data:
             for internship in extracted_data["internships"]:
+                tech_stack = internship.get("tech_stack", [])
                 text_parts.extend([
                     internship.get("company", ""),
-                    internship.get("position", ""),
-                    internship.get("description", "")
+                    internship.get("position", internship.get("role", "")),
+                    internship.get("role", ""),
+                    internship.get("description", ""),
+                    " ".join(tech_stack) if isinstance(tech_stack, list) else str(tech_stack)
                 ])
+                for ach in internship.get("achievements", []):
+                    text_parts.append(ach)
 
         # 项目经历
         if "projects" in extracted_data:
             for project in extracted_data["projects"]:
+                tech_stack = project.get("tech_stack", project.get("technologies", []))
                 text_parts.extend([
                     project.get("name", ""),
                     project.get("description", ""),
-                    " ".join(project.get("technologies", []))
+                    " ".join(tech_stack) if isinstance(tech_stack, list) else str(tech_stack)
                 ])
+                for ach in project.get("achievements", []):
+                    text_parts.append(ach)
 
-        # 技能
+        # 技能 - handle dict format
         if "skills" in extracted_data:
-            text_parts.append(" ".join(extracted_data["skills"]))
+            skills = extracted_data["skills"]
+            if isinstance(skills, dict):
+                for category, items in skills.items():
+                    if isinstance(items, list):
+                        text_parts.append(" ".join(items))
+                    else:
+                        text_parts.append(str(items))
+            elif isinstance(skills, list):
+                text_parts.append(" ".join(skills))
 
         return " ".join(text_parts)
 
@@ -213,7 +231,7 @@ class ScoreCalculator:
                     evidence.append({
                         "type": "internship",
                         "company": internship.get("company", ""),
-                        "position": internship.get("position", ""),
+                        "position": internship.get("position", internship.get("role", "")),
                         "description": description
                     })
 
@@ -222,11 +240,12 @@ class ScoreCalculator:
             for project in extracted_data["projects"]:
                 description = project.get("description", "")
                 if any(keyword.lower() in description.lower() for keyword in matches.get("keywords", [])):
+                    technologies = project.get("technologies", project.get("tech_stack", []))
                     evidence.append({
                         "type": "project",
                         "name": project.get("name", ""),
                         "description": description,
-                        "technologies": project.get("technologies", [])
+                        "technologies": technologies
                     })
 
         return evidence[:10]  # 限制证据数量，避免过多

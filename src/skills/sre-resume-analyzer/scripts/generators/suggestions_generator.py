@@ -121,12 +121,23 @@ class SuggestionsGenerator:
             "low_priority_tasks": low_priority,
 
             # 维度详细分析
-            "monitoring_evidence": dimension_analysis.get("monitoring", ""),
-            "alerting_evidence": dimension_analysis.get("alerting", ""),
-            "automation_evidence": dimension_analysis.get("automation", ""),
-            "containerization_evidence": dimension_analysis.get("containerization", ""),
-            "incident_evidence": dimension_analysis.get("incident_handling", ""),
-            "quality_evidence": dimension_analysis.get("resume_quality", "")
+            "monitoring_evidence": dimension_analysis.get("monitoring_evidence", ""),
+            "alerting_evidence": dimension_analysis.get("alerting_evidence", ""),
+            "automation_evidence": dimension_analysis.get("automation_evidence", ""),
+            "containerization_evidence": dimension_analysis.get("containerization_evidence", ""),
+            "incident_evidence": dimension_analysis.get("incident_handling_evidence", ""),
+            "quality_evidence": dimension_analysis.get("resume_quality_evidence", ""),
+
+            # 维度改进建议
+            "monitoring_suggestions": dimension_analysis.get("monitoring_suggestions", ""),
+            "alerting_suggestions": dimension_analysis.get("alerting_suggestions", ""),
+            "automation_suggestions": dimension_analysis.get("automation_suggestions", ""),
+            "containerization_suggestions": dimension_analysis.get("containerization_suggestions", ""),
+            "incident_suggestions": dimension_analysis.get("incident_handling_suggestions", ""),
+            "quality_suggestions": dimension_analysis.get("resume_quality_suggestions", ""),
+
+            # 项目经历优化
+            "projects_optimization_section": dimension_analysis.get("projects_optimization", ""),
         }
 
         return self.template.format(**template_data)
@@ -395,6 +406,43 @@ class SuggestionsGenerator:
             "resume_quality": "简历整体质量"
         }
 
+        suggestions_map = {
+            "monitoring": [
+                "补充 Prometheus 在生产环境中的高可用部署经验",
+                "学习 SLI/SLO 设计，建立服务等级指标",
+                "了解分布式追踪（Jaeger/Zipkin）和日志聚合（ELK/Loki）",
+                "可以考虑补充云平台监控服务（如 CloudWatch、阿里云监控）"
+            ],
+            "alerting": [
+                "深入了解 Alertmanager 的分组、抑制和静默机制",
+                "设计告警分级策略（P0/P1/P2）和升级流程",
+                "编写 Runbook 文档，建立 On-call 响应机制",
+                "补充告警降噪和智能告警相关知识"
+            ],
+            "automation": [
+                "补充 CI/CD 流水线搭建经验（Jenkins/GitLab CI）",
+                "学习配置管理工具（Ansible/Terraform），实践 IaC",
+                "提升 Python/Go 脚本编程能力，开发运维工具"
+            ],
+            "containerization": [
+                "系统学习 Kubernetes 核心概念（Pod/Deployment/Service/Ingress）",
+                "获得 CKA 认证，提升云原生竞争力",
+                "了解 Service Mesh（Istio/Linkerd）和云原生安全"
+            ],
+            "incident_handling": [
+                "补充生产环境故障排查的实际案例",
+                "学习 RCA（根因分析）方法论和 Postmortem 文化",
+                "了解混沌工程和灾备设计原则"
+            ],
+            "resume_quality": [
+                "使用 STAR 原则重构项目描述（情境-任务-行动-结果）",
+                "增加量化成果数据（如：排查效率提升 X%、告警响应时间缩短 Y%）",
+                "补充个人技能评级（精通/熟练/了解）让 HR 更直观"
+            ]
+        }
+
+        analysis = {}
+
         for dimension, info in dimension_scores.items():
             evidence_list = info.get("evidence", [])
             evidence_text = []
@@ -420,6 +468,44 @@ class SuggestionsGenerator:
                             f"{evidence.get('position', 'N/A')}"
                         )
 
-            analysis[dimension] = "\n".join(evidence_text) if evidence_text else "暂无相关证据"
+            dim_key = dimension
+            evidence_key = f"{dim_key}_evidence"
+            suggestions_key = f"{dim_key}_suggestions"
+
+            analysis[evidence_key] = "\n".join(evidence_text) if evidence_text else "暂无相关证据"
+            analysis[suggestions_key] = "\n".join(
+                f"- {s}" for s in suggestions_map.get(dimension, ["持续学习"])
+            )
+
+        # 项目经历优化
+        projects = extracted_data.get("projects", [])
+        internships = extracted_data.get("internships", [])
+        project_optimizations = []
+
+        for project in projects:
+            name = project.get("name", "未命名项目")
+            description = project.get("description", "")
+            achievements = project.get("achievements", [])
+            tech_stack = project.get("tech_stack", [])
+
+            opt_parts = [f"### {name}\n"]
+            opt_parts.append(f"**当前描述**: {description}")
+            opt_parts.append(f"**技术栈**: {', '.join(tech_stack)}")
+
+            if achievements:
+                opt_parts.append("\n**当前成果**:")
+                for ach in achievements:
+                    opt_parts.append(f"- {ach}")
+
+            opt_parts.append(f"\n**STAR 优化建议**:")
+            opt_parts.append(f"- **情境(S)**: 描述项目背景和要解决的问题")
+            opt_parts.append(f"- **任务(T)**: 明确你的职责和目标")
+            opt_parts.append(f"- **行动(A)**: 详细描述技术方案和实施过程")
+            opt_parts.append(f"- **结果(R)**: 用量化数据展示项目成果")
+            opt_parts.append("")
+
+            project_optimizations.append("\n".join(opt_parts))
+
+        analysis["projects_optimization"] = "\n".join(project_optimizations) if project_optimizations else "暂无项目经历"
 
         return analysis

@@ -139,8 +139,10 @@ C: 5.5-6.9  | D: 4.0-5.4 | F: <4.0
 使用 Python 脚本提取 PDF 文本（脚本只输出纯文本内容到 stdout，不生成任何中间文件）：
 
 ```bash
-.venv/bin/python3 scripts/extract_pdf.py "{pdf_path}"
+.venv/bin/python3 -B scripts/extract_pdf.py "{pdf_path}"
 ```
+
+> `-B` 参数阻止 Python 生成 `__pycache__` 目录，保持源码目录干净。
 
 AI 从命令的标准输出（stdout）中获取简历文本内容，不要找任何 `_extracted.json` 文件（该文件已取消生成）。
 
