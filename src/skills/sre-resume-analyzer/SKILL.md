@@ -39,7 +39,7 @@ description: |
 
 ### Prerequisites
 
-- PDF 处理:  document-skills:pdf skill 或 pdfplumber Python 库
+- PDF 处理:  pdfplumber Python 库（项目自带 `scripts/extract_pdf.py`）
 - Python 环境: venv (`.venv/bin/python3`)
 - 配置文件: `config/sre_keywords.yaml` (唯一数据源，位于 skill 目录)
 - 生成脚本: `scripts/generate_keyword_docs.py` (按需生成文档)
@@ -131,19 +131,25 @@ C: 5.5-6.9  | D: 4.0-5.4 | F: <4.0
 
 ## Workflow
 
+> **规则**: 输出文件只限 Step 6 中指定的 5 个文件（`extracted.json`、`score.json`、`analysis.json`、`suggestions.md`、`interview_questions.md`），
+> **禁止创建任何额外文件**（如 `check.txt`、`pdf_check.txt`、`debug.json` 等临时文件）。
+
 ### Step 1: PDF 提取
 
-**优先方案**: 使用 document-skills:pdf skill
-
-```
-Skill(skill="document-skills:pdf", args="extract text from {pdf_path}")
-```
-
-**备选方案**: 使用 Python 脚本
+使用 Python 脚本提取 PDF 文本（脚本只输出纯文本内容到 stdout，不生成任何中间文件）：
 
 ```bash
 .venv/bin/python3 scripts/extract_pdf.py "{pdf_path}"
 ```
+
+AI 从命令的标准输出（stdout）中获取简历文本内容，不要找任何 `_extracted.json` 文件（该文件已取消生成）。
+
+**PDF 校验逻辑**：
+
+1. 脚本会自动检测 PDF 是否为图片形式（扫描件/图片型 PDF）
+2. 如果 PDF 是图片形式，**立即终止，跳过后续所有步骤**，禁止创建任何文件，只返回以下提示给用户：
+   > "该 PDF 为图片形式，无法提取文本，请提供文本型 PDF 简历"
+3. 如果提取的文本内容过少（< 50 字符），同样视为不可分析，禁止创建任何文件，直接提示用户
 
 **重要**: 不要直接使用 Read 工具读取 PDF (提取质量不足)
 
@@ -266,6 +272,11 @@ processing/{resume_id}/
 
 - resume*id: `{姓名}*{学校}_{专业}_{批次}`
 - 例如: `张三_北京大学_计算机_27届云计算`
+
+> **⚠️ 跨平台目录创建**: 请使用 Python 的 `os.makedirs()` 或 `Path.mkdir(parents=True, exist_ok=True)` 创建目录，
+> **不要**使用 `mkdir -p` 命令 —— 在 Windows 上 `mkdir -p` 会创建名为 `-p` 的目录而非创建多级目录。
+> 
+> ✅ 正确做法: `Path("processing/{resume_id}").mkdir(parents=True, exist_ok=True)`
 
 ---
 
@@ -451,7 +462,9 @@ grade_thresholds:
 
 ## References
 
-详细参考文档位于 `.claude/skills/sre-resume-analyzer/`:
+详细参考文档位于 `src/skills/sre-resume-analyzer/` 
+
+以下所有路径相对于 skill 根目录:
 
 **数据源** (版本控制):
 - `config/sre_keywords.yaml` - **唯一数据源** (300+ SRE 技术关键词、评分权重、等级阈值)
@@ -496,8 +509,9 @@ grade_thresholds:
 
 ### PDF 提取注意事项
 
-- 必须使用 pdfplumber 或 document-skills:pdf
-- 不要使用 Read 工具直接读取 PDF
+- 必须使用 `scripts/extract_pdf.py`（底层使用 pdfplumber）
+- 不要使用 Read 工具直接读取 PDF（提取质量不足）
+- PDF 为图片形式时**不分析**，直接告知用户重新提供文本型 PDF
 - 检查提取的联系方式、量化数据是否完整
 - 多栏布局和表格需要特别处理
 
