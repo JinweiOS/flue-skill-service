@@ -1,4 +1,8 @@
-import { createAgent, type FlueContext } from "@flue/runtime";
+import {
+  createAgent,
+  type FlueContext,
+  type WorkflowRouteHandler,
+} from "@flue/runtime";
 import { local } from "@flue/runtime/node";
 import * as v from "valibot";
 
@@ -30,3 +34,5 @@ export async function run({ init, payload }: FlueContext<{ pdfPath: string }>) {
 
   return response.data;
 }
+
+export const route: WorkflowRouteHandler = async (_c, next) => next();
