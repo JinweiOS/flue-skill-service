@@ -4,3 +4,4 @@ node_modules/**
 test/**
 processing/**
 .env
+**/__pycache__
