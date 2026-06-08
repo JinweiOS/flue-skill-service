@@ -12,12 +12,16 @@ const agent = createAgent(() => ({
 
 export default agent;
 
-export async function run({ init, payload }: FlueContext<{ change: string }>) {
+export async function run({ init, payload }: FlueContext<{ pdfPath: string }>) {
+  if (!payload.pdfPath || payload.pdfPath.trim() === "") {
+    return { approved: false, summary: "pdfPath 为空，未执行分析" };
+  }
+
   const harness = await init(agent);
   const session = await harness.session();
 
   const response = await session.skill("sre-resume-analyzer", {
-    args: { change: payload.change },
+    args: { pdfPath: payload.pdfPath },
     result: v.object({
       approved: v.boolean(),
       summary: v.string(),
